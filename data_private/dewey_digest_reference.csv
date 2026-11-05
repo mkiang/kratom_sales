@@ -1,0 +1,4 @@
+table_name,n_files,total_bytes,min_partition_key,max_partition_key,retrieved_on
+master_gtin,28,3664433,2024-07-03,2026-06-01,2026-08-05
+stores_info,43,3155348,2026-06-09,2026-07-21,2026-08-05
+stores_status,43,3182811,2026-06-09,2026-07-21,2026-08-05

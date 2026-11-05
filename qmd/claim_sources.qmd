@@ -1,0 +1,79 @@
+---
+title: "Claim sources for the verified kratom-related barcodes"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(here)
+library(knitr)
+
+claims_df <- readr::read_csv(
+    here::here("data", "claim_sources.csv"),
+    col_types = readr::cols(
+        .default = readr::col_character(),
+        claim_human_verified = readr::col_integer(),
+        human_verified = readr::col_integer()
+    )
+)
+
+return_comma <- function(x) {
+    formatC(round(as.numeric(x)), format = "d", big.mark = ",")
+}
+
+barcodes_df <- dplyr::distinct(claims_df, gtin, status)
+n_verified <- sum(barcodes_df$status == "verified")
+```
+
+This table lists every claim the verification record makes about the `r n_verified` verified kratom-related barcodes and one barcode found not to be kratom-related, with one row per claim and source page. Reviewer counts are the number of reviewers (0 to 2) who confirmed the claim, and who confirmed it on that page.
+
+## Summary by claim
+
+```{r}
+#| label: summary
+#| echo: false
+claim_level_df <- claims_df |>
+    dplyr::distinct(claim, gtin, rule, claim_human_verified) |>
+    dplyr::summarize(
+        Barcodes = dplyr::n_distinct(gtin),
+        `Settled by code` = sum(rule == "settled_by_code"),
+        `Claims confirmed by 1 reviewer` = sum(claim_human_verified %in% 1),
+        `Claims confirmed by 2 reviewers` = sum(claim_human_verified %in% 2),
+        .by = claim
+    )
+page_level_df <- claims_df |>
+    dplyr::filter(!is.na(local_source)) |>
+    dplyr::summarize(
+        `Source rows` = dplyr::n(),
+        `Pages confirmed by 1 reviewer` = sum(human_verified %in% 1),
+        `Pages confirmed by 2 reviewers` = sum(human_verified %in% 2),
+        .by = claim
+    )
+claim_level_df |>
+    dplyr::left_join(page_level_df, by = "claim") |>
+    dplyr::mutate(
+        dplyr::across(-claim, function(x) {
+            return_comma(dplyr::coalesce(x, 0L))
+        })
+    ) |>
+    dplyr::rename(Claim = claim) |>
+    knitr::kable(align = "l")
+```
+
+## All claims and sources
+
+```{r}
+#| label: table
+#| echo: false
+claims_df |>
+    dplyr::mutate(
+        dplyr::across(dplyr::everything(), function(x) {
+            dplyr::coalesce(as.character(x), "")
+        })
+    ) |>
+    knitr::kable(format = "html", escape = TRUE, align = "l")
+```

@@ -1,0 +1,26 @@
+step,kind,label,units,parent_units,months,stores,store_months,barcodes
+1,stage,"All point-of-sale records, January 2016 through July 2026",127002301394.6136,NA,126,36164,NA,NA
+2,exclusion_total,Outside the period or area of interest,1137168025.1416016,127002301394.6136,6,NA,NA,NA
+2,exclusion_reason,"final month incomplete, July 1 to 22, 2026",1130766745.3036,127002301394.6136,1,NA,NA,NA
+2,exclusion_reason,"before July 2016, too sparse to form a series",260745.61,127002301394.6136,5,NA,NA,NA
+2,exclusion_reason,stores outside the 50 states and the District of Columbia,6140534.228,127002301394.6136,NA,1,NA,NA
+3,stage,Panel within the period of interest,125865133369.472,NA,120,35824,1414731,NA
+4,exclusion_total,Non-merchandise sales,87062906087.611,125865133369.472,NA,NA,NA,NA
+4,exclusion_reason,"gasoline, dispensed in gallons at the pump",85408436391.799,125865133369.472,NA,NA,NA,NA
+4,exclusion_reason,"all other, including lottery, money orders, gift cards and services",1654469695.8119965,125865133369.472,NA,NA,NA,NA
+5,stage,Merchandise units,38802227281.861,125865133369.472,NA,35802,1411862,NA
+6,exclusion_total,No product identifier,7847911906.836601,38802227281.861,NA,NA,NA,NA
+6,exclusion_reason,generic department key,3053348999.019,38802227281.861,NA,NA,NA,NA
+6,exclusion_reason,price look-up code,4791088836.4276,38802227281.861,NA,NA,NA,NA
+6,exclusion_reason,barcode unreadable,3474071.390001297,38802227281.861,NA,NA,NA,NA
+7,stage,Units with a barcode identifier,30954315375.0244,38802227281.861,NA,NA,1405918,2672500
+8,exclusion_total,Barcode is not a kratom-related product,30924092906.6544,30954315375.0244,NA,NA,NA,2672348
+9,stage,Candidate kratom-related products,30222468.37,30954315375.0244,NA,14203,303333,152
+10,exclusion_total,Not verified,148046,30222468.37,NA,NA,NA,9
+10,exclusion_reason,not kratom-related,NA,NA,NA,NA,NA,1
+10,exclusion_reason,fewer than two content sources,NA,NA,NA,NA,NA,0
+10,exclusion_reason,not confirmed by two independent reviewers,NA,NA,NA,NA,NA,0
+10,exclusion_reason,no public page with the identical barcode,NA,NA,NA,NA,NA,8
+11,stage,Final analytic sample of kratom-related sales,30074422.37,30222468.37,NA,14132,301951,143
+12,split,7-OH products,3275693.03,30074422.37,NA,NA,51533,77
+12,split,All other kratom-related products,26798729.34,30074422.37,NA,NA,288601,66

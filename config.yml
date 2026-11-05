@@ -1,0 +1,41 @@
+## config.yml ----
+##
+## Project settings. Read with config::get().
+##
+##    - start_date, end_date: analysis window as "YYYY-MM-DD". The data run
+##      from January 2016 to July 2026.
+##    - excluded_jurisdictions: state codes whose stores are dropped, e.g.
+##      ["PR"]. Use [] to keep every store.
+##    - r_seed: random seed for the joinpoint fit. Any integer.
+##    - definition_7oh: which products count as 7-OH. "7oh_or_pseudoindoxyl"
+##      (7-OH or mitragynine pseudoindoxyl) or "7oh" (7-OH only).
+##    - verification: use true to analyze only the barcodes marked verified
+##      in file, or false to analyze every candidate barcode.
+##    - claim_sources: a barcode's units are shown only if it sold at least
+##      min_units units in at least min_stores stores. Whole numbers.
+##    - memory_limit: memory DuckDB uses before spilling to disk, e.g. "8GB".
+##      About half the machine's RAM.
+##    - http_retries, http_timeout: retries and seconds per request when
+##      pulling transactions from Dewey.
+
+default:
+  start_date: "2016-07-01"
+  end_date: "2026-06-30"
+
+  excluded_jurisdictions: ["PR"]
+
+  r_seed: 94304
+
+  definition_7oh: "7oh_or_pseudoindoxyl"
+
+  verification:
+    use: true
+    file: "data_private/coding/verified_gtins.csv"
+
+  claim_sources:
+    min_units: 50
+    min_stores: 20
+
+  memory_limit: "64GB"
+  http_retries: 5
+  http_timeout: 180

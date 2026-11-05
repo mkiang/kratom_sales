@@ -1,0 +1,2 @@
+table_name,n_files,total_bytes,min_partition_key,max_partition_key,retrieved_on
+transactions,1906,821562197167,2026-06-20,2026-07-22,2026-08-08

@@ -1,0 +1,6 @@
+gtin,status,contains_7oh,contains_pseudoindoxyl,product_form,evidence_type
+00000000000001,verified,FALSE,FALSE,liquid_shot,label_or_listing
+00000000000002,verified,TRUE,FALSE,tablet,label_or_listing
+00000000000003,verified,TRUE,TRUE,tablet,assay
+00000000000004,single_source,FALSE,FALSE,capsule,label_or_listing
+00000000000005,not_kratom,FALSE,FALSE,unknown,label_or_listing

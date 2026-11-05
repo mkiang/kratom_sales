@@ -1,0 +1,129 @@
+---
+title: "Table"
+format:
+  html:
+    embed-resources: true
+    toc: false
+    theme: cosmo
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(here)
+library(kableExtra)
+
+growth_df <- readr::read_csv(
+    here::here("data", "growth_by_year.csv"),
+    show_col_types = FALSE
+)
+flow_df <- readr::read_csv(
+    here::here("data", "sample_flow.csv"),
+    show_col_types = FALSE
+)
+estimands_df <- readr::read_csv(
+    here::here("data", "estimands_long.csv"),
+    col_types = readr::cols(stratum_value = readr::col_character())
+)
+
+return_comma <- function(x) {
+    formatC(round(as.numeric(x)), format = "d", big.mark = ",")
+}
+return_percent_1 <- function(x) {
+    sprintf("%.1f%%", as.numeric(x))
+}
+return_stage <- function(step_number, column = "units") {
+    flow_df[[column]][flow_df$step == step_number & flow_df$kind == "stage"]
+}
+return_monthly <- function(measure_id) {
+    estimands_df |>
+        dplyr::filter(
+            measure == measure_id,
+            stratum == "month",
+            variant == "primary"
+        ) |>
+        dplyr::transmute(
+            month = as.Date(stratum_value),
+            numerator,
+            denominator
+        )
+}
+calculate_first_half <- function(year) {
+    flag_first_half <- function(df) {
+        lubridate::year(df$month) == year & lubridate::month(df$month) <= 6
+    }
+    units <- sum(rate_month_df$numerator[flag_first_half(rate_month_df)])
+    reporting <- sum(rate_month_df$denominator[flag_first_half(rate_month_df)])
+    carrying <- sum(
+        carrying_month_df$numerator[flag_first_half(carrying_month_df)]
+    )
+    list(
+        rate = sprintf("%.1f", units / reporting),
+        selling = return_percent_1(100 * carrying / reporting),
+        where = sprintf("%.1f", units / carrying)
+    )
+}
+
+rate_month_df <- return_monthly("kratom_units_per_rsm")
+carrying_month_df <- return_monthly("kratom_carrying_per100rsm")
+n_stores <- return_comma(return_stage(3, "stores"))
+n_kratom_stores <- return_comma(return_stage(11, "stores"))
+perc_kratom_stores <- return_percent_1(
+    100 * return_stage(11, "stores") / return_stage(3, "stores")
+)
+half_2025 <- calculate_first_half(2025)
+```
+
+```{r}
+#| label: table
+table_df <- growth_df |>
+    dplyr::transmute(
+        Year = dplyr::case_when(
+            calendar_year == 2016 ~ "2016 (Jul-Dec)",
+            calendar_year == 2026 ~ "2026 (Jan-Jun)",
+            .default = as.character(calendar_year)
+        ),
+        `Kratom-related units sold` = return_comma(kratom_units),
+        `Reporting store-months` = return_comma(reporting_store_months),
+        `Kratom-related units per reporting store-month` = sprintf(
+            "%.1f",
+            rate
+        ),
+        `Carrying store-months, No. (% of reporting store-months)` = sprintf(
+            "%s (%.1f)",
+            return_comma(carrying_store_months),
+            selling_per_100
+        ),
+        `Kratom-related units sold per carrying store-month` = sprintf(
+            "%.1f",
+            units_where_sold
+        ),
+        `7-OH units, No. (% of all kratom-related units)` = sprintf(
+            "%s (%.1f)",
+            return_comma(units_7oh),
+            perc_7oh_kratom_units
+        ),
+        `Distinct products sold` = return_comma(n_products)
+    )
+
+table_df |>
+    kableExtra::kbl(
+        align = c("l", rep("r", 7)),
+        caption = sprintf(
+            "Table. Annual summary of kratom-related and 7-OH sales. A store-month is one store in one month, and counts are summed within each year. Reporting store-months are store-months with at least one sale of any product, whether or not kratom-related. Carrying store-months are the subset with at least one kratom-related sale. Units per reporting store-month equal the proportion of reporting store-months that were carrying multiplied by units per carrying store-month. Over the study period, %s of %s stores (%s) had at least one carrying store-month. Rows for 2016 (July-December) and 2026 (January-June) cover 6 months, so their rates and percentages are comparable with full years but their counts are not. For January-June 2025, there were %s units per reporting store-month, %s of reporting store-months were carrying, and %s units per carrying store-month.",
+            n_kratom_stores,
+            n_stores,
+            perc_kratom_stores,
+            half_2025$rate,
+            half_2025$selling,
+            half_2025$where
+        )
+    ) |>
+    kableExtra::kable_styling(full_width = FALSE)
+```
+
+7-OH units are units of products whose label, listing, or marketing named 7-OH or mitragynine pseudoindoxyl (a semisynthetic compound that does not occur in the plant) as an active ingredient (eMethods).

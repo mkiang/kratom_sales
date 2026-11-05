@@ -1,0 +1,136 @@
+---
+title: "Sensitivity analysis: all candidate kratom-related barcodes"
+format:
+  html:
+    embed-resources: true
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(tidyverse)
+library(here)
+library(knitr)
+
+candidates_df <- readr::read_csv(
+    here::here("data", "all_candidates_sensitivity.csv"),
+    col_types = readr::cols(period = readr::col_character())
+)
+timing_df <- readr::read_csv(
+    here::here("data", "all_candidates_7oh_timing.csv"),
+    show_col_types = FALSE
+)
+flow_df <- readr::read_csv(
+    here::here("data", "sample_flow.csv"),
+    show_col_types = FALSE
+)
+
+UNIVERSE_LABELS <- c(
+    validated = "Validated",
+    all_candidates = "All candidates"
+)
+STAGE_CANDIDATES <- "Candidate kratom-related products"
+STAGE_ANALYTIC <- "Final analytic sample of kratom-related sales"
+DROP_UNVALIDATED <- "Not verified"
+
+return_flow_value <- function(match_label, column) {
+    flow_df[[column]][flow_df$label == match_label]
+}
+
+return_comma <- function(x) {
+    formatC(round(as.numeric(x)), format = "d", big.mark = ",")
+}
+
+n_candidates <- return_flow_value(STAGE_CANDIDATES, "barcodes")
+n_validated <- return_flow_value(STAGE_ANALYTIC, "barcodes")
+n_unvalidated <- return_flow_value(DROP_UNVALIDATED, "barcodes")
+units_unvalidated <- return_flow_value(DROP_UNVALIDATED, "units")
+share_unvalidated <- 100 * units_unvalidated /
+    return_flow_value(DROP_UNVALIDATED, "parent_units")
+
+annual_df <- dplyr::filter(candidates_df, period_type == "year")
+january_to_june_df <- dplyr::filter(
+    candidates_df,
+    period_type == "january_to_june",
+    period %in% c("2025", "2026")
+)
+```
+
+The main analysis counts sales of kratom-related barcodes that were validated by external sources: at least two independent sources stated that the product contained kratom, 7-hydroxymitragynine (7-OH), or mitragynine pseudoindoxyl, and at least one saved page showed the identical barcode. Of `r n_candidates` candidate barcodes with sales in the study window, `r n_validated` were validated. The `r n_unvalidated` that were not validated accounted for `r return_comma(units_unvalidated)` units (`r sprintf("%.1f", share_unvalidated)`% of candidate units). This document repeats the main measures for all `r n_candidates` candidate barcodes. Periods in which exactly one unvalidated barcode sold are omitted.
+
+## Annual measures
+
+```{r}
+#| label: annual
+#| echo: false
+annual_df |>
+    dplyr::transmute(
+        Year = dplyr::case_when(
+            period == "2016" ~ "2016 (Jul-Dec)",
+            period == "2026" ~ "2026 (Jan-Jun)",
+            .default = period
+        ),
+        universe = factor(UNIVERSE_LABELS[universe], levels = UNIVERSE_LABELS),
+        Units = return_comma(kratom_units),
+        `Per reporting store-month` = sprintf("%.1f", rate),
+        `Store-months carrying, %` = sprintf("%.1f", selling_per_100),
+        `Per carrying store-month` = sprintf("%.1f", units_where_sold),
+        `7-OH share, %` = sprintf("%.1f", perc_7oh_kratom_units),
+        Products = return_comma(n_products)
+    ) |>
+    tidyr::pivot_wider(
+        names_from = universe,
+        values_from = -c(Year, universe),
+        names_glue = "{.value} ({universe})"
+    ) |>
+    knitr::kable(align = "l")
+```
+
+## Summary comparisons
+
+```{r}
+#| label: summary
+#| echo: false
+growth_df <- annual_df |>
+    dplyr::filter(period %in% c("2016", "2025")) |>
+    dplyr::summarize(
+        fold = rate[period == "2025"] / rate[period == "2016"],
+        .by = universe
+    )
+
+decline_df <- january_to_june_df |>
+    dplyr::summarize(
+        rate_2025 = rate[period == "2025"],
+        rate_2026 = rate[period == "2026"],
+        .by = universe
+    ) |>
+    dplyr::mutate(change = 100 * (rate_2026 / rate_2025 - 1))
+
+growth_df |>
+    dplyr::left_join(decline_df, by = "universe") |>
+    dplyr::left_join(timing_df, by = "universe") |>
+    dplyr::transmute(
+        Universe = UNIVERSE_LABELS[universe],
+        `Growth, 2016 to 2025 (fold)` = sprintf("%.1f", fold),
+        `Jan-Jun 2025 to Jan-Jun 2026` = sprintf(
+            "%.1f to %.1f (%.1f%%)",
+            rate_2025,
+            rate_2026,
+            change
+        ),
+        `First 7-OH sale` = first_7oh_month,
+        `Peak monthly 7-OH share, %` = sprintf(
+            "%.1f (%s)",
+            peak_perc_7oh_kratom_units,
+            peak_7oh_month
+        ),
+        `7-OH share, last month, %` = sprintf(
+            "%.1f (%s)",
+            last_perc_7oh_kratom_units,
+            last_month
+        )
+    ) |>
+    knitr::kable(align = "l")
+```
+
+Rates are kratom-related units per reporting store-month. 2016 covers July to December and 2026 covers January to June.
